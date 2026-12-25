@@ -135,8 +135,8 @@ enum class UpdateFailure { CHECK, NO_APK, DOWNLOAD, DIGEST, INSTALL }
 
 object AppUpdateManager {
     const val CHANNEL_ID = "updates"
-    private const val RELEASES_URL = "https://api.github.com/repos/uthpal-ctrl/SONORA-/releases?per_page=50"
-    private const val NIGHTLY_RELEASE_URL = "https://api.github.com/repos/uthpal-ctrl/SONORA-/releases/tags/$NIGHTLY_TAG"
+    private const val RELEASES_URL = "https://api.github.com/repos/DoNoTcOdE-png/SONORA/releases?per_page=50"
+    private const val NIGHTLY_RELEASE_URL = "https://api.github.com/repos/DoNoTcOdE-png/SONORA/releases/tags/$NIGHTLY_TAG"
     private const val NOTIFICATION_ID = 1400
     private const val INSTALL_RESULT_NOTIFICATION_ID = 1401
     private const val INSTALL_PROMPT_NOTIFICATION_ID = 1402
@@ -1059,7 +1059,7 @@ object AppUpdateManager {
 }
 
 private const val CHECK_INTERVAL_MILLIS = 60 * 60 * 1_000L
-private const val CACHE_SOURCE = "github-releases-sonora-v1"
+private const val CACHE_SOURCE = "github-releases-sonora-v2"
 private val PREFERRED_APK_NAMES =
     listOf(
         "SONORA.apk",
