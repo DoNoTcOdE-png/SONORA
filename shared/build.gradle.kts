@@ -552,7 +552,8 @@ val prepareComposeResourceAliases =
         // Apply the app name to translated display text only, including locale aliases.
         // Keep resource keys, technical paths and license files unchanged.
         filteringCharset = "UTF-8"
-        filesMatching("values-*/strings.xml") {
+        // The alias copy specs use the locale folder itself as the source root.
+        filesMatching(listOf("values-*/strings.xml", "strings.xml")) {
             filter { line: String ->
                 val start = line.indexOf('>') + 1
                 if (start == 0 || !line.trimStart().startsWith("<string ") ||
