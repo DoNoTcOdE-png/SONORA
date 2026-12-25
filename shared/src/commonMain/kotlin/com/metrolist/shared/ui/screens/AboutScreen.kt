@@ -97,7 +97,7 @@ import com.metrolist.shared.utils.getAppArchitecture
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, org.jetbrains.compose.resources.ExperimentalResourceApi::class)
 @Composable
 fun AboutScreen(
     logo: Painter,
@@ -117,33 +117,18 @@ fun AboutScreen(
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     var logoClickCount by rememberSaveable { mutableIntStateOf(0) }
-    var creditsExpanded by rememberSaveable(collapseDeveloperCredits) { mutableStateOf(!collapseDeveloperCredits) }
+    var creditsExpanded by rememberSaveable { mutableStateOf(false) }
     var devtoolsUnlocked by remember { mutableStateOf(Settings.shared.devtoolsUnlocked) }
     val coroutineScope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
     val text = rememberAboutScreenText()
     val devtoolsEnabledMessage = stringResource(Res.string.devtools_enabled)
     val devmodeAlreadyActiveMessage = stringResource(Res.string.devmode_already_active)
-    val playFavoriteMessage = stringResource(Res.string.about_play_favorite_song)
-    val playLabel = stringResource(Res.string.play)
     val uriHandler = LocalUriHandler.current
-    var selectedContributor by remember { mutableStateOf<AboutContributor?>(null) }
     val openCommunityLink =
         onOpenCommunityLink ?: { link: AboutCommunityLink ->
             val _ = runCatching { uriHandler.openUri(link.url) }
             Unit
-        }
-
-    val onContributorLongClick: ((AboutContributor) -> Unit)? =
-        onPlayFavoriteSong?.let { play ->
-            { contributor ->
-                contributor.favoriteSongVideoId?.let { videoId ->
-                    coroutineScope.launch {
-                        snackbarHostState.currentSnackbarData?.dismiss()
-                        if (snackbarHostState.showSnackbar(playFavoriteMessage, playLabel) == SnackbarResult.ActionPerformed) play(videoId)
-                    }
-                }
-            }
         }
 
     fun handleLogoClick() {
@@ -208,7 +193,7 @@ fun AboutScreen(
         ) {
             AppHeaderCard(
                 logo = logo,
-                appName = appName,
+                appName = "SONORA",
                 version = version,
                 architecture = architecture,
                 isDebug = isDebug,
@@ -216,87 +201,33 @@ fun AboutScreen(
                 onLogoClick = ::handleLogoClick,
             )
 
-            if (collapseDeveloperCredits) {
-                Text("Made By Uthpal Acharjee", style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+            Text("by Uthpal Acharjee", style = MaterialTheme.typography.titleMedium)
+            TextButton(onClick = { creditsExpanded = !creditsExpanded }, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(if (creditsExpanded) Res.string.sonora_credits_hide else Res.string.sonora_credits_show))
             }
-            CommunitySection(
-                text = text,
-                onOpenLink = openCommunityLink,
-                personalIdentity = collapseDeveloperCredits,
-            )
-
-            if (collapseDeveloperCredits) {
-                TextButton(
-                    onClick = { creditsExpanded = !creditsExpanded },
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(stringResource(if (creditsExpanded) Res.string.sonora_credits_hide else Res.string.sonora_credits_show))
+            if (creditsExpanded) {
+                Text(
+                    text = stringResource(Res.string.sonora_credits_attribution),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+                TextButton(onClick = { openCommunityLink(aboutCommunityLinks.first { it.kind == AboutCommunityLinkKind.REPOSITORY }) }) {
+                    Text("SONORA · " + text.github)
+                }
+                var showLicense by rememberSaveable { mutableStateOf(false) }
+                TextButton(onClick = { showLicense = !showLicense }) { Text(text.license + " · GPL-3.0") }
+                if (showLicense) {
+                    var licenseBody by remember { mutableStateOf("") }
+                    androidx.compose.runtime.LaunchedEffect(Unit) {
+                        licenseBody = Res.readBytes("files/licenses/GPL-3.0.txt").decodeToString()
+                    }
+                    licenseBody.split("\n\n").forEach { paragraph ->
+                        Text(paragraph, modifier = Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodySmall)
+                    }
                 }
             }
-
-            if (!collapseDeveloperCredits || creditsExpanded) {
-                CollaboratorsList(
-                    contributors = listOf(AboutContributors.lead),
-                    text = text,
-                    title = text.creatorSection,
-                    avatarSize = 64.dp,
-                    colorScheme = colorScheme,
-                    onContributorClick = { selectedContributor = it },
-                    onContributorLongClick = onContributorLongClick,
-                )
-
-                CollaboratorsList(
-                    contributors = AboutContributors.leads,
-                    text = text,
-                    title = text.leadsSection,
-                    avatarSize = 64.dp,
-                    colorScheme = colorScheme,
-                    onContributorClick = { selectedContributor = it },
-                    onContributorLongClick = onContributorLongClick,
-                )
-
-                CollaboratorsList(
-                    contributors = AboutContributors.collaborators,
-                    text = text,
-                    colorScheme = colorScheme,
-                    onContributorClick = { selectedContributor = it },
-                    onContributorLongClick = onContributorLongClick,
-                )
-            }
-
-            if (!collapseDeveloperCredits || creditsExpanded) {
-            Text(
-                text = text.licenseDescription,
-                style = MaterialTheme.typography.bodyMedium,
-                textAlign = TextAlign.Center,
-                color = colorScheme.onSurfaceVariant,
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .clip(MaterialTheme.shapes.medium)
-                        .clickable(role = Role.Button, onClickLabel = text.license) { openCommunityLink(aboutLicenseLink) }
-                        .padding(16.dp),
-            )
-
-            }
-
-            Text(
-                text = stringResource(Res.string.stands_with_palestine),
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.Center,
-                color = colorScheme.onSurfaceVariant,
-            )
         }
-    }
-
-    selectedContributor?.let { contributor ->
-        AuthorInfoSheet(
-            contributor = contributor,
-            colorScheme = colorScheme,
-            onDismiss = { selectedContributor = null },
-            onOpenUrl = { url -> val _ = runCatching { uriHandler.openUri(url) } },
-        )
     }
 }
 
@@ -427,105 +358,5 @@ private fun InfoBadge(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
         )
-    }
-}
-
-@Composable
-private fun ContributorAvatar(
-    contributor: AboutContributor,
-    size: Dp,
-    colorScheme: ColorScheme,
-) {
-    val shape = contributorShape(contributor)
-    Surface(
-        modifier = Modifier.size(size),
-        shape = shape,
-        color = colorScheme.surfaceContainerHighest,
-        tonalElevation = 4.dp,
-    ) {
-        AsyncImage(
-            url = contributor.avatarUrl,
-            contentDescription = null,
-            shape = shape,
-            modifier = Modifier.fillMaxSize(),
-        )
-    }
-}
-
-@Composable
-private fun CollaboratorsList(
-    contributors: List<AboutContributor>,
-    text: AboutScreenText,
-    colorScheme: ColorScheme,
-    onContributorClick: (AboutContributor) -> Unit,
-    onContributorLongClick: ((AboutContributor) -> Unit)?,
-    title: String? = text.collaborators,
-    avatarSize: Dp = 48.dp,
-) {
-    Column(Modifier.fillMaxWidth()) {
-        title?.let {
-            Text(
-                text = it,
-                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Medium),
-                color = colorScheme.primary,
-                modifier = Modifier.padding(top = 8.dp, bottom = 12.dp).semantics { heading() },
-            )
-        }
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            contributors.forEachIndexed { index, contributor ->
-                val shape =
-                    RoundedCornerShape(
-                        topStart = if (index == 0) 20.dp else 5.dp,
-                        topEnd = if (index == 0) 20.dp else 5.dp,
-                        bottomStart = if (index == contributors.lastIndex) 20.dp else 5.dp,
-                        bottomEnd = if (index == contributors.lastIndex) 20.dp else 5.dp,
-                    )
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = shape,
-                    color = colorScheme.surfaceContainer,
-                ) {
-                    Row(
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .combinedClickable(
-                                    onLongClick =
-                                        onContributorLongClick
-                                            ?.takeIf { contributor.favoriteSongVideoId != null }
-                                            ?.let { { it(contributor) } },
-                                    onClick = { onContributorClick(contributor) },
-                                ).padding(horizontal = 12.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        ContributorAvatar(
-                            contributor = contributor,
-                            size = avatarSize,
-                            colorScheme = colorScheme,
-                        )
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = contributor.name,
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                color = colorScheme.onSurface,
-                            )
-                            Text(
-                                text = text.roleLabel(contributor.role),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        Icon(
-                            imageVector = MetrolistIcons.Outlined.ChevronRight,
-                            contentDescription = null,
-                            tint = colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(20.dp),
-                        )
-                    }
-                }
-            }
-        }
     }
 }
