@@ -549,6 +549,24 @@ val prepareComposeResourceAliases =
         mapOf("in" to "id", "iw" to "he").forEach { (legacy, modern) ->
             from(catalog.dir("values-$legacy")) { into("values-$modern") }
         }
+        // Apply the app name to translated display text only, including locale aliases.
+        // Keep resource keys, technical paths and license files unchanged.
+        filteringCharset = "UTF-8"
+        filesMatching("values-*/strings.xml") {
+            filter { line: String ->
+                val start = line.indexOf('>') + 1
+                if (start == 0 || !line.trimStart().startsWith("<string ") ||
+                    line.contains("name=\"sonora_credits_attribution\"") || line.contains("name=\"credits_creator\"")) {
+                    line
+                } else {
+                    line.take(start) + line.drop(start)
+                        .replace("Metrolist", "SONORA")
+                        .replace("MetroList", "SONORA")
+                        .replace("MetroEQ", "SONORA EQ")
+                        .replace("Metromallow", "Mallow")
+                }
+            }
+        }
         into(layout.buildDirectory.dir("generated/composeResourceAliases"))
     }
 
