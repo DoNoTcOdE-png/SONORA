@@ -19,11 +19,15 @@ jobs:
           persist-credentials: false
 
       - name: Setup Java
-        uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: '25'
-          check-latest: true
+        run: |
+          set -euo pipefail
+          url=$(sed -n 's/^toolchainUrl\.LINUX\.X86_64=//p' gradle/gradle-daemon-jvm.properties | tr -d '\\')
+          curl -fsSL --retry 3 "$url" -o "$RUNNER_TEMP/jdk.tar.gz"
+          echo "760f91b22c3efc9bd1b64ff950598231be82928cc807e30691a0e7a2995a62c0  $RUNNER_TEMP/jdk.tar.gz" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/jdk"
+          tar -xzf "$RUNNER_TEMP/jdk.tar.gz" -C "$RUNNER_TEMP/jdk" --strip-components=1
+          echo "JAVA_HOME=$RUNNER_TEMP/jdk" >> "$GITHUB_ENV"
+          echo "$RUNNER_TEMP/jdk/bin" >> "$GITHUB_PATH"
 
       - name: Setup Android SDK
         run: bash scripts/deps.sh
