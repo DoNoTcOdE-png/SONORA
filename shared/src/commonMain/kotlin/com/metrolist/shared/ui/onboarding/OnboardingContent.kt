@@ -31,7 +31,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -62,7 +61,6 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
@@ -80,14 +78,14 @@ import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.app_name
 import com.metrolist.shared.generated.resources.onboarding_notification_downloads
 import com.metrolist.shared.generated.resources.onboarding_notification_playback
-import com.metrolist.shared.generated.resources.onboarding_privacy_open_failed
-import com.metrolist.shared.generated.resources.onboarding_privacy_policy
 import com.metrolist.shared.generated.resources.onboarding_sentry_diagnostics
 import com.metrolist.shared.generated.resources.onboarding_sentry_opt_in
 import com.metrolist.shared.generated.resources.onboarding_sentry_private
 import com.metrolist.shared.generated.resources.onboarding_step_of
 import com.metrolist.shared.generated.resources.pause
 import com.metrolist.shared.generated.resources.play
+import com.metrolist.shared.generated.resources.sonora_welcome_credit
+import com.metrolist.shared.generated.resources.sonora_welcome_title
 import com.metrolist.shared.ui.components.GroupedListItem
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.navigation.AdaptiveWidthBreakpoint
@@ -178,11 +176,12 @@ private fun OnboardingPageLayout(
     onPausedChange: (Boolean) -> Unit,
 ) {
     val welcome = content.page == OnboardingPage.WELCOME
+    val headingText = if (welcome) stringResource(Res.string.sonora_welcome_title) else content.title
     val stepDescription = stringResource(Res.string.onboarding_step_of, content.step, content.stepCount)
 
     Box(
         modifier.fillMaxSize().clipToBounds().semantics {
-            paneTitle = content.title
+            paneTitle = headingText
             stateDescription = stepDescription
         },
     ) {
@@ -245,13 +244,21 @@ private fun OnboardingPageLayout(
                                     modifier = Modifier.padding(bottom = 8.dp),
                                 )
                                 Text(
-                                    pageContent.title,
+                                    headingText,
                                     style = MaterialTheme.typography.headlineLarge,
                                     fontWeight = FontWeight.Normal,
-                                    fontSize = 32.sp,
-                                    lineHeight = 40.sp,
+                                    fontSize = if (pageWelcome) 26.sp else 32.sp,
+                                    lineHeight = if (pageWelcome) 32.sp else 40.sp,
                                     modifier = Modifier.widthIn(max = 540.dp).semantics { heading() },
                                 )
+                                if (pageWelcome) {
+                                    Text(
+                                        text = stringResource(Res.string.sonora_welcome_credit),
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.padding(top = 4.dp),
+                                    )
+                                }
                                 Text(
                                     pageContent.description,
                                     style = MaterialTheme.typography.bodyLarge,
@@ -297,10 +304,6 @@ private fun OnboardingPageLayout(
                                         }
                                     }
                                 }
-                                if (pageContent.page == OnboardingPage.CRASH_REPORTS || pageWelcome) {
-                                    Spacer(Modifier.height(16.dp))
-                                    PrivacyLink()
-                                }
                                 featureContent(pageContent.page)
                                 pageContent.error?.let {
                                     Text(
@@ -323,29 +326,6 @@ private fun OnboardingPageLayout(
                         .padding(horizontal = gutter, vertical = 16.dp),
                 )
             }
-        }
-    }
-}
-
-@Composable
-private fun PrivacyLink() {
-    val uriHandler = LocalUriHandler.current
-    val privacyUrl = "https://metrolist.cc/privacy"
-    var openFailed by remember { mutableStateOf(false) }
-    Column {
-        TextButton(
-            onClick = { openFailed = runCatching { uriHandler.openUri(privacyUrl) }.isFailure },
-            shapes = ButtonDefaults.shapes(),
-        ) {
-            Text(stringResource(Res.string.onboarding_privacy_policy))
-        }
-        if (openFailed) {
-            Text(
-                stringResource(Res.string.onboarding_privacy_open_failed),
-                color = MaterialTheme.colorScheme.error,
-                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-            )
-            SelectionContainer { Text(privacyUrl) }
         }
     }
 }
