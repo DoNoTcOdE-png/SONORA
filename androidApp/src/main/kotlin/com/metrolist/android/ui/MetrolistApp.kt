@@ -272,7 +272,6 @@ import com.metrolist.shared.generated.resources.devtools_title
 import com.metrolist.shared.generated.resources.downloads
 import com.metrolist.shared.generated.resources.error
 import com.metrolist.shared.generated.resources.filter_library
-import com.metrolist.shared.generated.resources.home
 import com.metrolist.shared.generated.resources.lastfm_session_expired_description
 import com.metrolist.shared.generated.resources.lastfm_session_expired_title
 import com.metrolist.shared.generated.resources.listen_together
@@ -286,6 +285,8 @@ import com.metrolist.shared.generated.resources.mysterious_fourth_tab
 import com.metrolist.shared.generated.resources.mysterious_fourth_tab_description
 import com.metrolist.shared.generated.resources.offline_mode
 import com.metrolist.shared.generated.resources.play
+import com.metrolist.shared.generated.resources.sonora_home_credit
+import com.metrolist.shared.generated.resources.sonora_home_title
 import com.metrolist.shared.generated.resources.profile
 import com.metrolist.shared.generated.resources.search
 import com.metrolist.shared.generated.resources.update_pending
@@ -1537,7 +1538,7 @@ fun MetrolistApp(
                                                         title =
                                                             when (displayedTopBarRoute) {
                                                                 Screen.Home -> {
-                                                                    stringResource(Res.string.home)
+                                                                    stringResource(Res.string.sonora_home_title)
                                                                 }
 
                                                                 Screen.Library -> {
@@ -1551,6 +1552,12 @@ fun MetrolistApp(
                                                                 else -> {
                                                                     ""
                                                                 }
+                                                            },
+                                                        credit =
+                                                            if (displayedTopBarRoute == Screen.Home) {
+                                                                stringResource(Res.string.sonora_home_credit)
+                                                            } else {
+                                                                null
                                                             },
                                                         // Offline the update cannot be fetched anyway, and the account badge still shows it.
                                                         showWarning =
@@ -2264,14 +2271,26 @@ private fun TopBarProfileAvatar(
 private fun AppTitleWithUpdateWarning(
     title: String,
     showWarning: Boolean,
+    credit: String?,
 ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            text = title,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            style = MaterialTheme.typography.titleLargeEmphasized,
-        )
+        Column {
+            Text(
+                text = title,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                style = if (credit == null) MaterialTheme.typography.titleLargeEmphasized else MaterialTheme.typography.titleMedium,
+            )
+            if (credit != null) {
+                Text(
+                    text = credit,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
         if (showWarning) {
             Text(
                 text = stringResource(Res.string.updates_pending_parenthetical),
